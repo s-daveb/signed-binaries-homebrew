@@ -1,0 +1,48 @@
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+build/
+dist/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# tmux source/build
+tmux-*/
+tmux
+*.tar.gz
+
+# Extracted artifacts
+/tmp/
+*.plist
+extracted.*
+
+# Homebrew artifacts
+*.bottle*
+*.tar.xz
+
+# IDE
+.vscode/
+.idea/
+*.iml
+*.xcodeproj/
+
+# Local override
+.env
+.env.local
+
+# Codesign artifacts
+*.asc
+*.sig
+*.p7b
+
+# macOS
+.AppleDouble
+.LSOverride
+._*
+
+# Git
+.git/
