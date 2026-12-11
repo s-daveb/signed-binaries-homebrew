@@ -41,7 +41,7 @@ The embedded Info.plist provides macOS with:
 #### Method 1: Add as a Homebrew tap (Recommended)
 
 ```bash
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux-homebrew.git
+brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
 brew install signed-tmux
 ```
 
@@ -49,11 +49,11 @@ brew install signed-tmux
 
 ```bash
 # Clone this repository
-git clone git@gitea:sdaveb/signed-tmux.git
+git clone https://github.com/s-daveb/signed-tmux.git.git
 cd signed-tmux
 
 # Build and install
-brew install --HEAD ./signed-tmux.rb
+brew install --HEAD ./Formula/signed-tmux.rb
 ```
 
 ### Manual Build & Install
