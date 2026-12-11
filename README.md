@@ -1,4 +1,4 @@
-# proper-binaries
+# signed-binaries-homebrew
 
 A Homebrew tap of tmux and mosh builds that embed an `Info.plist` into their binaries at link time, so they can reach local-network addresses on macOS Tahoe and later.
 
