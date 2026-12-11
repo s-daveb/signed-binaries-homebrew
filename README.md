@@ -59,9 +59,16 @@ brew install --HEAD ./Formula/signed-tmux.rb
 ### Manual Build & Install
 
 ```bash
-# From the repository root
-cd signed-tmux
-./scripts/build-with-plist.sh
+# Download tmux source
+wget https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz
+tar xzf tmux-3.5a.tar.gz
+cd tmux-3.5a
+
+# Run the build script from the tmux source directory
+~/Developer/signed-tmux/scripts/build-with-plist.sh
+
+# Install
+sudo cp ./tmux /usr/local/bin/tmux
 ```
 
 ## Verification

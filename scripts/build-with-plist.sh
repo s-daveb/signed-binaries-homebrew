@@ -35,10 +35,24 @@ if [ ! -f "$INFO_PLIST" ]; then
     exit 1
 fi
 
-# Check if we're in the tmux source directory
+# Check if we're in the tmux source directory, or find it
 if [ ! -f "configure" ] && [ ! -f "Makefile" ]; then
-    log_error "Not in tmux source directory. Need configure and/or Makefile present."
-    exit 1
+    # Try to find tmux source in common locations
+    if [ -d "../tmux-"* ]; then
+        TMUX_DIR=$(ls -d ../tmux-* 2>/dev/null | head -1)
+        if [ -n "$TMUX_DIR" ] && [ -f "$TMUX_DIR/configure" ]; then
+            cd "$TMUX_DIR"
+            log_step "Found tmux source directory: $TMUX_DIR"
+        else
+            log_error "Not in tmux source directory. Need configure and/or Makefile present."
+            log_error "Usage: cd /path/to/tmux-source && $SCRIPT_DIR/build-with-plist.sh"
+            exit 1
+        fi
+    else
+        log_error "Not in tmux source directory. Need configure and/or Makefile present."
+        log_error "Usage: cd /path/to/tmux-source && $SCRIPT_DIR/build-with-plist.sh"
+        exit 1
+    fi
 fi
 
 log_step "Building tmux with embedded Info.plist"
