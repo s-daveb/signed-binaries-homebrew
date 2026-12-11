@@ -1,6 +1,6 @@
 # signed-tmux
 
-A Homebrew formula for tmux 3.5a that embeds an `Info.plist` into the binary at link time, so tmux can reach local-network addresses (192.168.x.x) on macOS Tahoe and later.
+A Homebrew formula for tmux (generated from the stock Homebrew tmux formula, currently 3.8a) that embeds an `Info.plist` into the binary at link time, so tmux can reach local-network addresses (192.168.x.x) on macOS Tahoe and later.
 
 ## Install
 

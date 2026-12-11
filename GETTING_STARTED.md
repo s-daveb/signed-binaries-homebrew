@@ -105,9 +105,9 @@ Read these in order based on your role:
 # 1. Download tmux source
 mkdir -p /tmp/tmux-build
 cd /tmp/tmux-build
-wget https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz
-tar xzf tmux-3.5a.tar.gz
-cd tmux-3.5a
+wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
+tar xzf tmux-<latest>.tar.gz
+cd tmux-<latest>
 
 # 2. Run the build script
 ~/Developer/signed-tmux/scripts/build-with-plist.sh
@@ -216,9 +216,9 @@ If you have access to tmux source or a running tmux:
 # 1. Build a test tmux
 mkdir -p /tmp/tmux-test
 cd /tmp/tmux-test
-wget https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz
-tar xzf tmux-3.5a.tar.gz
-cd tmux-3.5a
+wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
+tar xzf tmux-<latest>.tar.gz
+cd tmux-<latest>
 ~/Developer/signed-tmux/scripts/build-with-plist.sh
 
 # 2. Verify the binary

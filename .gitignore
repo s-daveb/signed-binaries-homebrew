@@ -46,3 +46,7 @@ extracted.*
 
 # Git
 .git/
+
+AGENTS.md
+.agents/
+*.log

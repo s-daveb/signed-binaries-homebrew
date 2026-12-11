@@ -249,7 +249,7 @@ If you need to build manually without Homebrew:
 # Clone tmux source
 git clone https://github.com/tmux/tmux.git
 cd tmux
-git checkout 3.5a  # or desired version
+git checkout <latest>  # or desired version
 
 # Copy Info.plist
 cp /path/to/signed-tmux/Info.plist .

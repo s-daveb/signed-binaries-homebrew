@@ -3,9 +3,12 @@
 #
 # Usage: generate-formula.sh [stock_tmux_formula.rb] [output_path]
 #
+# The tmux version is whatever `brew info tmux` reports as stable. The stock
+# formula is downloaded from homebrew-core unless a path is given, and must
+# reference that version.
+#
 # Defaults:
-#   stock formula: ${HOMEBREW_PREFIX:-/opt/homebrew}/opt/tmux/.brew/tmux.rb
-#                  (the formula copy Homebrew keeps inside the installed tmux keg)
+#   stock formula: homebrew-core Formula/t/tmux.rb from GitHub
 #   output:        Formula/signed-tmux.rb in this repo
 #
 # The generated formula keeps the stock url, sha256, and dependencies, and adds:
@@ -20,7 +23,6 @@ set -e
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 REPO_DIR=$(cd "$SCRIPT_DIR/.." && pwd)
-BREW_PREFIX="${HOMEBREW_PREFIX:-/opt/homebrew}"
 STOCK_URL="https://raw.githubusercontent.com/Homebrew/homebrew-core/HEAD/Formula/t/tmux.rb"
 
 OUTPUT="${2:-$REPO_DIR/Formula/signed-tmux.rb}"
@@ -28,22 +30,31 @@ OUTPUT="${2:-$REPO_DIR/Formula/signed-tmux.rb}"
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/signed-tmux-gen.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
-LATEST=""
-if command -v brew >/dev/null 2>&1; then
-    LATEST=$(brew info --json=v2 tmux 2>/dev/null | sed -n 's/.*"stable": *"\([^"]*\)".*/\1/p' | head -1)
+if ! command -v brew >/dev/null 2>&1; then
+    printf "brew is required to determine the tmux version\n" >&2
+    exit 1
 fi
 
-STOCK_FORMULA="${1:-$BREW_PREFIX/opt/tmux/.brew/tmux.rb}"
-if [ -z "$1" ] && [ -f "$STOCK_FORMULA" ] && { [ -z "$LATEST" ] || grep -q "tmux-${LATEST}.tar.gz" "$STOCK_FORMULA"; }; then
-    :
-else
-    STOCK_FORMULA="$TMP_DIR/tmux.rb"
-    printf "Using homebrew-core formula from GitHub\n" >&2
+LATEST=$(brew info --json=v2 tmux 2>/dev/null | sed -n 's/.*"stable": *"\([^"]*\)".*/\1/p' | head -1)
+if [ -z "$LATEST" ]; then
+    printf "could not read the stable tmux version from brew info\n" >&2
+    exit 1
+fi
+
+STOCK_FORMULA="${1:-$TMP_DIR/tmux.rb}"
+if [ -z "$1" ]; then
+    printf "Downloading homebrew-core tmux formula for %s\n" "$LATEST" >&2
     curl -fsSL -o "$STOCK_FORMULA" "$STOCK_URL"
-    if [ -n "$LATEST" ] && ! grep -q "tmux-${LATEST}.tar.gz" "$STOCK_FORMULA"; then
-        printf "downloaded formula does not match latest stable tmux %s\n" "$LATEST" >&2
-        exit 1
-    fi
+fi
+
+if [ ! -f "$STOCK_FORMULA" ]; then
+    printf "stock formula not found: %s\n" "$STOCK_FORMULA" >&2
+    exit 1
+fi
+
+if ! grep -q "tmux-${LATEST}.tar.gz" "$STOCK_FORMULA"; then
+    printf "stock formula does not match tmux %s reported by brew info\n" "$LATEST" >&2
+    exit 1
 fi
 
 INSTALL_SNIPPET="$TMP_DIR/install.rb"
@@ -113,3 +124,43 @@ if command -v ruby >/dev/null 2>&1; then
 fi
 
 printf "Generated %s from %s\n" "$OUTPUT" "$STOCK_FORMULA"
+
+TAP_NAME=$(basename "$REPO_DIR")
+VERSION=$(sed -n 's#^  url ".*/tmux-\([^/]*\)\.tar\.gz"$#\1#p' "$OUTPUT")
+DESC=$(sed -n 's#^  desc "\(.*\)"$#\1#p' "$OUTPUT")
+HOMEPAGE=$(sed -n 's#^  homepage "\(.*\)"$#\1#p' "$OUTPUT")
+LICENSE=$(sed -n 's#^  license "\(.*\)"$#\1#p' "$OUTPUT")
+SOURCE=$(sed -n 's#^  url "\(.*\)"$#\1#p' "$OUTPUT")
+SHA256=$(sed -n 's#^  sha256 "\(.*\)"$#\1#p' "$OUTPUT")
+CONFLICTS=$(sed -n 's#^  conflicts_with "\([^"]*\)".*$#\1#p' "$OUTPUT")
+DEPS=$(awk '
+    /^  on_macos do$/ { in_macos = 1; next }
+    in_macos && /^  end$/ { in_macos = 0; next }
+    /^  (depends_on|uses_from_macos) "/ || (in_macos && /^    depends_on "/) {
+        name = $0
+        sub(/^ *(depends_on|uses_from_macos) "/, "", name)
+        sub(/".*$/, "", name)
+        tags = ""
+        if ($0 ~ /:build/) tags = "build"
+        if ($0 ~ /^  uses_from_macos/ || in_macos) tags = (tags == "" ? "" : tags ", ") "macOS"
+        list = list (list == "" ? "" : ", ") name (tags == "" ? "" : " (" tags ")")
+    }
+    END { print list }
+' "$OUTPUT")
+HAS_HEAD=$(grep -c '^  head do$' "$OUTPUT" || true)
+HAS_BOTTLE=$(grep -c '^  bottle do$' "$OUTPUT" || true)
+
+printf "\n==> %s: stable %s%s\n" "$TAP_NAME" "$VERSION" "$([ "$HAS_HEAD" -gt 0 ] && printf ', HEAD')"
+printf "%s\n" "$DESC"
+printf "%s\n" "$HOMEPAGE"
+printf "License: %s\n" "$LICENSE"
+printf "Source: %s\n" "$SOURCE"
+printf "SHA-256: %s\n" "$SHA256"
+printf "Dependencies: %s\n" "${DEPS:-none}"
+printf "Conflicts: %s\n" "${CONFLICTS:-none}"
+if [ "$HAS_BOTTLE" -gt 0 ]; then
+    printf "Bottle: present (should not be; the generated formula removes it)\n"
+else
+    printf "Bottle: none (builds from source)\n"
+fi
+printf "Info.plist: embedded at link time (__TEXT,__info_plist)\n"

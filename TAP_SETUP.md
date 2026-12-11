@@ -79,7 +79,7 @@ brew install -v ./Formula/signed-tmux.rb
 
 # 4. Commit and push
 git add Formula/signed-tmux.rb
-git commit -m "chore: update tmux to 3.5b"
+git commit -m "chore: update tmux to latest"
 git push origin main
 ```
 

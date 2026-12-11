@@ -107,7 +107,7 @@ All scripts verified with `dash` for POSIX compliance:
     <key>CFBundleName</key>
     <string>tmux</string>
     <key>CFBundleVersion</key>
-    <string>3.5a</string>
+    <string>#{version}</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>NSLocalNetworkUsageDescription</key>
@@ -240,9 +240,9 @@ git clone git@gitea:sdaveb/signed-tmux.git
 cd signed-tmux
 
 # Download tmux source
-wget https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz
-tar xzf tmux-3.5a.tar.gz
-cd tmux-3.5a
+wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
+tar xzf tmux-<latest>.tar.gz
+cd tmux-<latest>
 
 # Run build script
 ../scripts/build-with-plist.sh
@@ -355,12 +355,12 @@ git push -u origin main
 ### 3. Test Installation (Optional - Requires Actual tmux Source)
 
 ```bash
-# Download tmux 3.5a source
+# Download latest tmux source
 mkdir -p /tmp/tmux-build
 cd /tmp/tmux-build
-wget https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz
-tar xzf tmux-3.5a.tar.gz
-cd tmux-3.5a
+wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
+tar xzf tmux-<latest>.tar.gz
+cd tmux-<latest>
 
 # Run the build script
 ~/Developer/signed-tmux/scripts/build-with-plist.sh
