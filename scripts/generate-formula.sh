@@ -7,19 +7,14 @@
 # "all", every package is generated. The stock formula and output path arguments
 # apply only when a single package is named.
 #
-# Environment:
-#   CODESIGN_IDENTITY  Code-signing identity written into the generated formula.
-#                      If unset and more than one valid identity is in the
-#                      keychain, select-codesign-identity.sh picks one. If there
-#                      is no identity, the formula is not signed and bin/ keeps
-#                      the linker's signature.
-#
 # A generated formula:
 #   - renames the class and sets the description from its package file
 #   - removes the bottle block (bottles are built without the plist)
 #   - adds conflicts_with for the stock formula
 #   - writes an Info.plist in install and points LDFLAGS at it
-#   - codesigns the package's binaries after make install, only with an identity
+#   - after make install, looks up a code-signing identity in the installing
+#     user's keychain and codesigns the package's binaries with it. With no
+#     identity, it warns and bin/ keeps the linker's signature.
 #   - checks the __info_plist section with otool in the test block
 #
 # POSIX compliant shell script - Verified with dash
@@ -56,14 +51,21 @@ fi
 TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/signed-formula-gen.XXXXXX")
 trap 'rm -rf "$TMP_DIR"' EXIT INT TERM
 
-if [ -z "${CODESIGN_IDENTITY:-}" ]; then
-    IDENTITY_COUNT=$(security find-identity -p codesigning -v 2>/dev/null | grep -c '^ *[0-9][0-9]*) ' || true)
-    if [ "$IDENTITY_COUNT" -gt 1 ]; then
-        printf "Multiple code-signing identities; choosing one (set CODESIGN_IDENTITY to skip)\n" >&2
-        CODESIGN_IDENTITY=$("$SCRIPT_DIR/select-codesign-identity.sh") || exit 1
-    fi
-fi
-CODESIGN_IDENTITY="${CODESIGN_IDENTITY:-}"
+cat > "$TMP_DIR/codesign.tpl" <<'EOF'
+    if OS.mac?
+      output = Utils.safe_popen_read("security", "find-identity", "-p", "codesigning", "-v")
+      identities = output.scan(/"([^"]+)"/).flatten
+      if identities.empty?
+        opoo "No code-signing identity in the keychain; binaries keep the linker signature."
+      else
+        identity = identities.first
+        ohai "Signing with #{identity}"
+        [@BINARIES@].each do |name|
+          system "codesign", "--force", "--sign", identity, "--identifier", "@PLIST_ID@", bin/name
+        end
+      end
+    end
+EOF
 
 cat > "$TMP_DIR/install.tpl" <<'EOF'
     (buildpath/"Info.plist").write <<~XML
@@ -119,16 +121,13 @@ for PKG in $PACKAGES; do
         -e "s|@PLIST_USAGE@|$PKG_PLIST_USAGE|" \
         "$TMP_DIR/install.tpl" > "$TMP_DIR/install.rb"
 
-    : > "$TMP_DIR/codesign.rb"
-    if [ -n "$CODESIGN_IDENTITY" ]; then
-        ESCAPED_IDENTITY=$(printf '%s' "$CODESIGN_IDENTITY" | sed 's/[\\"]/\\&/g')
-        {
-            printf '\n'
-            for BIN in $PKG_BINARIES; do
-                printf '    system "codesign", "--force", "--sign", "%s", "--identifier", "%s", bin/"%s"\n' "$ESCAPED_IDENTITY" "$PKG_PLIST_ID" "$BIN"
-            done
-        } > "$TMP_DIR/codesign.rb"
-    fi
+    BIN_LIST=$(for BIN in $PKG_BINARIES; do printf '"%s", ' "$BIN"; done | sed 's/, $//')
+    {
+        printf '\n'
+        sed -e "s|@PLIST_ID@|$PKG_PLIST_ID|" \
+            -e "s|@BINARIES@|$BIN_LIST|" \
+            "$TMP_DIR/codesign.tpl"
+    } > "$TMP_DIR/codesign.rb"
 
     : > "$TMP_DIR/test.rb"
     for BIN in $PKG_BINARIES; do
@@ -217,9 +216,5 @@ for PKG in $PACKAGES; do
         printf "Bottle: none (builds from source)\n"
     fi
     printf "Binaries: %s (Info.plist embedded at link time, __TEXT,__info_plist)\n" "$PKG_BINARIES"
-    if [ -n "$CODESIGN_IDENTITY" ]; then
-        printf "Codesign: \"%s\" (--identifier %s)\n" "$CODESIGN_IDENTITY" "$PKG_PLIST_ID"
-    else
-        printf "Codesign: none (binaries keep the linker signature; set CODESIGN_IDENTITY to sign)\n"
-    fi
+    printf "Codesign: at install time, first keychain identity (--identifier %s); none means linker signature\n" "$PKG_PLIST_ID"
 done

@@ -72,24 +72,15 @@ Each package is defined in `scripts/packages/<package>.sh`. The stock formula is
 
 ## Code signing
 
-Formulas are signed only when an identity is specified at generation time. Otherwise the binaries keep the linker's signature.
+Formulas sign their binaries at install time. After `make install`, the formula lists the valid code-signing identities in the installing user's keychain and signs the binaries with the first one. If there are none, it prints a warning and the binaries keep the linker's signature.
 
-- Set `CODESIGN_IDENTITY` when generating to embed that identity in the formula's `codesign` step.
-- If `CODESIGN_IDENTITY` is unset and the keychain has more than one valid code-signing identity, the generator runs `scripts/select-codesign-identity.sh` to pick one.
-
-To list identities:
+To list the identities a formula will see:
 
 ```bash
 security find-identity -p codesigning -v
 ```
 
-To generate signed formulas:
-
-```bash
-CODESIGN_IDENTITY="Apple Development: Your Name (TEAMID)" scripts/generate-formula.sh
-```
-
-The generated formulas don't look up an identity at install time.
+Nothing is embedded at generation time, so the generator doesn't need a `CODESIGN_IDENTITY`.
 
 
 ## How it works
@@ -99,7 +90,7 @@ Each generated formula's `install` method:
 1. Writes a minimal `Info.plist` (bundle identifier and `NSLocalNetworkUsageDescription` from the package file) into the build directory.
 2. Appends `-Wl,-sectcreate,__TEXT,__info_plist,<plist>` to `LDFLAGS`, so the linker embeds the plist in the `__TEXT,__info_plist` section.
 3. Runs the standard `configure` and `make install`. Upstream source is not modified.
-4. Codesigns the package's binaries with the embedded identity, only if one was specified at generation time.
+4. Codesigns the package's binaries with the first valid keychain identity found at install time. With no identity, it warns and the binaries keep the linker signature.
 
 The `test` block checks that `otool -l` reports the `__info_plist` section in each embedded binary.
 

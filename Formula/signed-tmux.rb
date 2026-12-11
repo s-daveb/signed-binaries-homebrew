@@ -77,6 +77,20 @@ class SignedTmux < Formula
     system "./configure", *args, *std_configure_args
     system "make", "install"
 
+    if OS.mac?
+      output = Utils.safe_popen_read("security", "find-identity", "-p", "codesigning", "-v")
+      identities = output.scan(/"([^"]+)"/).flatten
+      if identities.empty?
+        opoo "No code-signing identity in the keychain; binaries keep the linker signature."
+      else
+        identity = identities.first
+        ohai "Signing with #{identity}"
+        ["tmux"].each do |name|
+          system "codesign", "--force", "--sign", identity, "--identifier", "com.github.tmux", bin/name
+        end
+      end
+    end
+
     pkgshare.install "example_tmux.conf"
   end
 

@@ -77,6 +77,20 @@ class SignedMosh < Formula
     # `configure` does not recognise `--disable-debug` in `std_configure_args`.
     system "./configure", "--prefix=#{prefix}", "--enable-completion", "--disable-silent-rules"
     system "make", "install"
+
+    if OS.mac?
+      output = Utils.safe_popen_read("security", "find-identity", "-p", "codesigning", "-v")
+      identities = output.scan(/"([^"]+)"/).flatten
+      if identities.empty?
+        opoo "No code-signing identity in the keychain; binaries keep the linker signature."
+      else
+        identity = identities.first
+        ohai "Signing with #{identity}"
+        ["mosh-server", "mosh-client"].each do |name|
+          system "codesign", "--force", "--sign", identity, "--identifier", "org.mosh.mosh", bin/name
+        end
+      end
+    end
   end
 
   test do
