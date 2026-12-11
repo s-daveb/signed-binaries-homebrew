@@ -48,16 +48,22 @@ class SignedTmux < Formula
       "--enable-utempter",
     ]
 
+    # Get the LDFLAGS from the helper script
+    scripts_dir = Pathname(__FILE__).parent.parent / "scripts"
+    build_helper = scripts_dir / "build-with-plist.sh"
+    
+    plist_ldflags = `#{build_helper} #{plist_file} . "" check`.strip
+    ohai "Info.plist linker flag: #{plist_ldflags}"
+    
     # Add the Info.plist linker flag
-    env = ENV.copy
-    env["LDFLAGS"] = "-Wl,-sectcreate,__TEXT,__info_plist,#{plist_file}"
+    ldflags = plist_ldflags
     
     # Also preserve any existing LDFLAGS
     if ENV["LDFLAGS"].present?
-      env["LDFLAGS"] = "#{ENV['LDFLAGS']} #{env['LDFLAGS']}"
+      ldflags = "#{ENV['LDFLAGS']} #{ldflags}"
     end
 
-    system "./configure", *args, "LDFLAGS=#{env['LDFLAGS']}"
+    system "./configure", *args, "LDFLAGS=#{ldflags}"
     system "make", "install"
 
     # Code sign the binary
