@@ -67,6 +67,29 @@ CODESIGN_IDENTITY="Apple Development: Your Name (TEAMID)" scripts/generate-formu
 
 The generated formulas don't look up an identity at install time.
 
+## The problem
+
+Problem description adapted from [Fixing tmux Local Network Access on macOS](https://colosieve.com/posts/fixing-tmux-local-network-privacy-macos/) by colosieve (Colonel's Pensieve, 2025-10-30).
+
+On macOS Tahoe (and potentially earlier versions), connections from unsigned third-party tools to local network addresses (like `192.168.x.x`) are silently blocked with a "no route to host" error. The same tools work when run directly from Terminal.app or inside a system binary such as `screen`, but fail when run inside Homebrew-installed tmux:
+
+```
+Terminal.app (signed)
+  └─ go run my_app.go (Homebrew, unsigned)              → works
+Terminal.app (signed)
+  └─ screen (/usr/bin/screen, signed)
+      └─ go run my_app.go (Homebrew, unsigned)          → works
+Terminal.app (signed)
+  └─ tmux (Homebrew, unsigned)
+      └─ go run my_app.go (Homebrew, unsigned)          → "no route to host"
+```
+
+System binaries such as `/usr/bin/curl` and `/usr/bin/ssh` work everywhere because Apple signs them. The same applies to Node.js and Python scripts. curl can reach the server while the app fails against the same IP, and the error gives no hint of a permissions problem.
+
+The colosieve post's best guess is that macOS Local Network Privacy checks the parent process chain and only permits local network access when every process in the chain is signed. That guess is based on observed behavior and has not been confirmed from macOS internals.
+
+The fix described there is to embed an `Info.plist` containing `NSLocalNetworkUsageDescription` into the binary with `-Wl,-sectcreate,__TEXT,__info_plist,Info.plist`, then codesign it. This tap applies that approach to `tmux`, `mosh-server`, and `mosh-client`.
+
 ## How it works
 
 Each generated formula's `install` method:
