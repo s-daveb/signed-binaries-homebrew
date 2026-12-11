@@ -10,7 +10,7 @@ For local development and testing:
 
 ```bash
 # Add the tap from your local repository
-brew tap s-daveb/signed-tmux ~/Developer/signed-tmux
+brew tap s-daveb/proper-binaries ~/Developer/signed-tmux
 
 # Install signed-tmux
 brew install signed-tmux
@@ -27,7 +27,7 @@ For users to install from GitHub:
 
 ```bash
 # Add the tap
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
 
 # Install signed-tmux
 brew install signed-tmux
@@ -98,21 +98,21 @@ brew upgrade         # Updates installed packages
 
 ```bash
 # Remove the local tap
-brew untap s-daveb/signed-tmux
+brew untap s-daveb/proper-binaries
 
 # Re-add with absolute path
-brew tap s-daveb/signed-tmux ~/Developer/signed-tmux
+brew tap s-daveb/proper-binaries ~/Developer/signed-tmux
 ```
 
 ### GitHub Tap Issues
 
 ```bash
 # Remove and re-add
-brew untap s-daveb/signed-tmux
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew untap s-daveb/proper-binaries
+brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
 
 # Verify formula is found
-brew tap-info s-daveb/signed-tmux
+brew tap-info s-daveb/proper-binaries
 ```
 
 ## Summary

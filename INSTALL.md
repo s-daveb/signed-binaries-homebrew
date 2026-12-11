@@ -6,7 +6,7 @@
 
 ```bash
 # Add the tap
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
 
 # Install signed-tmux
 brew install signed-tmux
@@ -71,7 +71,7 @@ which tmux
 
 **Option 1: Add Tap (Recommended)**
 ```bash
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
 brew install signed-tmux
 ```
 
@@ -235,7 +235,7 @@ tmux kill-server
 brew uninstall signed-tmux
 
 # Remove the tap (if added)
-brew untap s-daveb/signed-tmux
+brew untap $(whoami)/proper-binaries
 
 # Optionally reinstall standard tmux
 brew install tmux

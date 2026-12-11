@@ -216,7 +216,7 @@ Ad-hoc signature using `codesign -s - -f binary`:
 
 ```bash
 # Add the tap
-brew tap s-daveb/signed-tmux git@gitea:sdaveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries git@github.com:s-daveb/signed-tmux.git
 
 # Install signed-tmux
 brew install signed-tmux
@@ -236,7 +236,7 @@ curl 192.168.1.1  # Should work inside tmux now
 
 ```bash
 # Clone repository
-git clone git@gitea:sdaveb/signed-tmux.git
+git clone git@github.com:s-daveb/signed-tmux.git
 cd signed-tmux
 
 # Download tmux source
@@ -264,7 +264,7 @@ sudo cp ./tmux /opt/homebrew/bin/tmux
 - [x] Ruby syntax validation passed
 - [x] Project structure follows Homebrew tap standards
 - [x] Git repository initialized and committed
-- [x] Git remote configured (origin → git@gitea:sdaveb/signed-tmux.git)
+- [x] Git remote configured (origin → git@github.com:s-daveb/signed-tmux.git)
 - [x] Info.plist properly formatted XML
 - [x] All scripts have executable permissions (755)
 - [x] Comprehensive documentation provided
@@ -373,11 +373,11 @@ cd tmux-<latest>
 
 ```bash
 # Local tap testing
-brew tap s-daveb/signed-tmux ~/Developer/signed-tmux
+brew tap $(whoami)/proper-binaries ~/Developer/signed-tmux
 brew install signed-tmux
 
 # Or once pushed to GitHub
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
 brew install signed-tmux
 ```
 

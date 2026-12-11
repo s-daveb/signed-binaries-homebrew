@@ -233,10 +233,10 @@ cd tmux-<latest>
 # This requires the repository to be on GitHub and public
 
 # Add the tap
-brew tap s-daveb/signed-tmux https://github.com/s-daveb/signed-tmux.git
+brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
 
 # Verify it was added
-brew tap-info s-daveb/signed-tmux
+brew tap-info s-daveb/proper-binaries
 
 # Try to install (this will download tmux and build)
 # Note: This will take several minutes

@@ -1,5 +1,5 @@
 #!/bin/sh
-# select-codesign-identity.sh - Pick a valid keychain code-signing identity for signed-tmux.
+# select-codesign-identity.sh - Pick a valid keychain code-signing identity for the signed formulas.
 #
 # Usage: select-codesign-identity.sh
 #
@@ -7,7 +7,7 @@
 # prints it. With several and a terminal attached, it asks which to use. The
 # chosen name is printed to stdout, so:
 #
-#   TMUX_CODESIGN_IDENTITY="$(scripts/select-codesign-identity.sh)" brew install --HEAD s-daveb/signed-tmux/signed-tmux
+#   CODESIGN_IDENTITY="$(scripts/select-codesign-identity.sh)" scripts/generate-formula.sh
 #
 # POSIX compliant shell script - Verified with dash
 
@@ -28,7 +28,7 @@ if [ "$COUNT" -eq 1 ]; then
 fi
 
 if [ ! -t 0 ] || [ ! -t 2 ]; then
-    printf "multiple code-signing identities; choose one and set TMUX_CODESIGN_IDENTITY:\n" >&2
+    printf "multiple code-signing identities; choose one and set CODESIGN_IDENTITY:\n" >&2
     printf "%s\n" "$IDENTITIES" | sed 's/^/  /' >&2
     exit 1
 fi
