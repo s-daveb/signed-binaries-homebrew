@@ -1,25 +1,45 @@
 class SignedTmux < Formula
-  desc "Terminal multiplexer with local network access support (Info.plist embedded)"
-  homepage "https://github.com/tmux/tmux/wiki"
-  url "https://github.com/tmux/tmux/releases/download/3.5a/tmux-3.5a.tar.gz"
-  sha256 "29b4c5a0c99b75d8aeafc7c14f0c5b0b6f4c24b5c8f9e4a7d5c6b7a8c7b6a5f"
+  desc "Terminal multiplexer with an embedded Info.plist for macOS local network access"
+  homepage "https://tmux.github.io/"
+  url "https://github.com/tmux/tmux/releases/download/3.8a/tmux-3.8a.tar.gz"
+  sha256 "fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9"
   license "ISC"
+  compatibility_version 1
 
-  # Conflict with the standard tmux formula
-  conflicts_with "tmux", because: "signed-tmux provides a code-signed version of tmux with Info.plist for local network access"
+  livecheck do
+    url :stable
+    regex(/v?(\d+(?:\.\d+)+[a-z]?)/i)
+    strategy :github_latest
+  end
 
+  head do
+    url "https://github.com/tmux/tmux.git", branch: "master"
+
+    depends_on "autoconf" => :build
+    depends_on "automake" => :build
+    depends_on "libtool" => :build
+  end
+
+  depends_on "pkgconf" => :build
   depends_on "libevent"
   depends_on "ncurses"
+  depends_on "utf8proc"
 
-  # Optional dependency for UTF-8 support (we disable this during build)
-  # depends_on "utf8proc" => :optional
+  uses_from_macos "bison" => :build # for yacc
+
+  on_macos do
+    # https://github.com/tmux/tmux/blob/62044f02dff22d304da78ac81b69afcf84872ac7/CHANGES#L169-L170
+    # https://github.com/tmux/tmux/issues/5385
+    depends_on "jemalloc"
+  end
+
+  conflicts_with "tmux", because: "both install a tmux binary to the same location"
+
+  # runs a server as a test
+  allow_network_access! :test
 
   def install
-    # Create a temporary directory for Info.plist
-    plist_file = buildpath/"Info.plist"
-    
-    # Write the Info.plist content
-    plist_file.write <<~EOS
+    (buildpath/"Info.plist").write <<~XML
       <?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
       <plist version="1.0">
@@ -34,86 +54,51 @@ class SignedTmux < Formula
           <string>APPL</string>
           <key>NSLocalNetworkUsageDescription</key>
           <string>tmux needs access to the local network to manage terminal sessions and allow child processes to communicate with local services.</string>
-          <key>NSBonjourServiceTypes</key>
-          <array/>
       </dict>
       </plist>
-    EOS
+    XML
 
-    # Build configuration arguments
-    args = [
-      "--prefix=#{prefix}",
-      "--disable-utf8proc",
-      "--disable-debug",
-      "--enable-utempter",
+    ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info.plist"
+
+    system "sh", "autogen.sh" if build.head?
+
+    args = %W[
+      --enable-sixel
+      --sysconfdir=#{etc}
+      --enable-utf8proc
     ]
 
-    # Get the LDFLAGS from the helper script
-    scripts_dir = Pathname(__FILE__).parent.parent / "scripts"
-    build_helper = scripts_dir / "build-with-plist.sh"
-    
-    plist_ldflags = `#{build_helper} #{plist_file} . "" check`.strip
-    ohai "Info.plist linker flag: #{plist_ldflags}"
-    
-    # Add the Info.plist linker flag
-    ldflags = plist_ldflags
-    
-    # Also preserve any existing LDFLAGS
-    if ENV["LDFLAGS"].present?
-      ldflags = "#{ENV['LDFLAGS']} #{ldflags}"
-    end
+    # tmux finds the `tmux-256color` terminfo provided by our ncurses
+    # and uses that as the default `TERM`, but this causes issues for
+    # tools that link with the very old ncurses provided by macOS.
+    # https://github.com/Homebrew/homebrew-core/issues/102748
+    args << "--with-TERM=screen-256color" if OS.mac? && MacOS.version < :sonoma
 
-    system "./configure", *args, "LDFLAGS=#{ldflags}"
+    system "./configure", *args, *std_configure_args
     system "make", "install"
 
-    # Code sign the binary
-    tmux_bin = bin/"tmux"
-    system "codesign", "-s", "-", "-f", tmux_bin
-    
-    # Verify the signature and embedding
-    ohai "Verifying Info.plist embedding..."
-    result = `otool -l #{tmux_bin} | grep -c __info_plist`
-    if result.to_i > 0
-      ohai "✓ Info.plist successfully embedded in binary"
-    else
-      onoe "✗ Warning: Info.plist may not be embedded. Please verify manually."
-      onoe "  Run: otool -l #{tmux_bin} | grep __info_plist"
-    end
-
-    ohai "Verifying code signature..."
-    begin
-      system "codesign", "-v", tmux_bin
-      ohai "✓ Code signature verified"
-    rescue StandardError => e
-      onoe "✗ Signature verification failed: #{e.message}"
-    end
+    pkgshare.install "example_tmux.conf"
   end
 
   def caveats
     <<~EOS
-      ✓ Signed-tmux has been installed with an embedded Info.plist
-
-      IMPORTANT: To start using the signed version, restart your tmux server:
-        tmux kill-server
-        tmux new -s test
-
-      VERIFICATION:
-        To verify Info.plist is embedded:
-          otool -l $(which tmux) | grep __info_plist
-
-        To view the embedded plist:
-          segedit $(which tmux) -extract __TEXT __info_plist /tmp/tmux-info.plist
-          cat /tmp/tmux-info.plist
-
-      This version is specifically designed to fix local network access issues
-      on macOS Tahoe and later, where unsigned child processes cannot connect
-      to local network addresses when running inside unsigned parent processes.
-
-      See: https://colosieve.com/posts/fixing-tmux-local-network-privacy-macos/
+      Example configuration has been installed to:
+        #{opt_pkgshare}
     EOS
   end
 
   test do
-    system "#{bin}/tmux", "-V"
+    system bin/"tmux", "-V"
+    assert_match "__info_plist", shell_output("otool -l #{bin}/tmux")
+
+    require "pty"
+
+    socket = testpath/tap.user
+    PTY.spawn bin/"tmux", "-S", socket, "-f", File::NULL
+    sleep 10
+
+    assert_path_exists socket
+    assert_predicate socket, :socket?
+    assert_equal "no server running on #{socket}", shell_output("#{bin}/tmux -S#{socket} list-sessions 2>&1", 1).chomp
   end
 end
