@@ -77,6 +77,22 @@ class SignedTmux < Formula
     system "./configure", *args, *std_configure_args
     system "make", "install"
 
+    identity = ENV.fetch("TMUX_CODESIGN_IDENTITY", "").strip
+    if identity.empty?
+      found = Utils.safe_popen_read("security", "find-identity", "-p", "codesigning", "-v")
+                   .scan(/^\s*\d+\) \h+ "([^"]+)"/).flatten
+      if found.size == 1
+        identity = found.first
+      elsif found.size > 1
+        odie "Multiple code-signing identities found. Set TMUX_CODESIGN_IDENTITY to one of:\n  #{found.join("\n  ")}"
+      end
+    end
+    if identity.empty?
+      opoo "No code-signing identity; bin/tmux keeps the ad-hoc signature. Set TMUX_CODESIGN_IDENTITY to sign it."
+    else
+      system "codesign", "--force", "--sign", identity, "--identifier", "com.github.tmux", bin/"tmux"
+    end
+
     pkgshare.install "example_tmux.conf"
   end
 

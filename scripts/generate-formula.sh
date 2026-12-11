@@ -15,6 +15,8 @@
 #   - class rename to SignedTmux and a conflicts_with "tmux" declaration
 #   - removal of the bottle block (bottles are built without the plist)
 #   - an Info.plist written in install, and LDFLAGS pointing the linker at it
+#   - a codesign of bin/tmux after make install, using the identity from
+#     TMUX_CODESIGN_IDENTITY, or the single valid keychain identity if there is one
 #   - an otool check of the __info_plist section in the test block
 #
 # POSIX compliant shell script - Verified with dash
@@ -82,9 +84,29 @@ cat > "$INSTALL_SNIPPET" <<'EOF'
 
 EOF
 
+CODESIGN_SNIPPET="$TMP_DIR/codesign.rb"
+cat > "$CODESIGN_SNIPPET" <<'EOF'
+
+    identity = ENV.fetch("TMUX_CODESIGN_IDENTITY", "").strip
+    if identity.empty?
+      found = Utils.safe_popen_read("security", "find-identity", "-p", "codesigning", "-v")
+                   .scan(/^\s*\d+\) \h+ "([^"]+)"/).flatten
+      if found.size == 1
+        identity = found.first
+      elsif found.size > 1
+        odie "Multiple code-signing identities found. Set TMUX_CODESIGN_IDENTITY to one of:\n  #{found.join("\n  ")}"
+      end
+    end
+    if identity.empty?
+      opoo "No code-signing identity; bin/tmux keeps the ad-hoc signature. Set TMUX_CODESIGN_IDENTITY to sign it."
+    else
+      system "codesign", "--force", "--sign", identity, "--identifier", "com.github.tmux", bin/"tmux"
+    end
+EOF
+
 mkdir -p "$(dirname "$OUTPUT")"
 
-awk -v install_snippet="$INSTALL_SNIPPET" '
+awk -v install_snippet="$INSTALL_SNIPPET" -v codesign_snippet="$CODESIGN_SNIPPET" '
     /^class Tmux < Formula$/ {
         print "class SignedTmux < Formula"
         next
@@ -109,6 +131,12 @@ awk -v install_snippet="$INSTALL_SNIPPET" '
         print
         while ((getline line < install_snippet) > 0) print line
         close(install_snippet)
+        next
+    }
+    /^    system "make", "install"$/ {
+        print
+        while ((getline line < codesign_snippet) > 0) print line
+        close(codesign_snippet)
         next
     }
     /^    system bin\/"tmux", "-V"$/ {
@@ -164,3 +192,4 @@ else
     printf "Bottle: none (builds from source)\n"
 fi
 printf "Info.plist: embedded at link time (__TEXT,__info_plist)\n"
+printf "Codesign: TMUX_CODESIGN_IDENTITY, else the single valid keychain identity, else ad-hoc (see scripts/select-codesign-identity.sh)\n"
