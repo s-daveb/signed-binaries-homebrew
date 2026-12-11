@@ -15,6 +15,7 @@
 #   - after make install, looks up a code-signing identity in the installing
 #     user's keychain and codesigns the package's binaries with it. With no
 #     identity, it warns and bin/ keeps the linker's signature.
+#   - applies the package's PKG_SED sed expression to the finished formula, if set
 #   - checks the __info_plist section with otool in the test block
 #
 # POSIX compliant shell script - Verified with dash
@@ -92,6 +93,7 @@ cat > "$TMP_DIR/install.tpl" <<'EOF'
 EOF
 
 for PKG in $PACKAGES; do
+    PKG_SED=
     . "$PACKAGE_DIR/$PKG.sh"
 
     LATEST=$(brew info --json=v2 "$PKG_BREW_NAME" 2>/dev/null | sed -n 's/.*"stable": *"\([^"]*\)".*/\1/p' | head -1)
@@ -137,6 +139,7 @@ for PKG in $PACKAGES; do
     OUTPUT="${OUTPUT_ARG:-$REPO_DIR/Formula/$PKG_FORMULA.rb}"
     mkdir -p "$(dirname "$OUTPUT")"
 
+    FINAL="$TMP_DIR/$PKG.out.rb"
     awk \
         -v cls="$PKG_CLASS" \
         -v signed="$PKG_SIGNED_CLASS" \
@@ -170,7 +173,9 @@ for PKG in $PACKAGES; do
         $0 ~ codesign_anchor { print; copy(codesign_snippet); next }
         $0 ~ test_anchor { print; copy(test_snippet); next }
         { print }
-    ' "$STOCK_FORMULA" > "$OUTPUT"
+    ' "$STOCK_FORMULA" > "$FINAL"
+
+    sed -e "${PKG_SED:-}" "$FINAL" > "$OUTPUT"
 
     if command -v ruby >/dev/null 2>&1; then
         ruby -c "$OUTPUT" >/dev/null

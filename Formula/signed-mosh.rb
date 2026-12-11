@@ -38,7 +38,7 @@ class SignedMosh < Formula
       <plist version="1.0">
       <dict>
           <key>CFBundleIdentifier</key>
-          <string>org.mosh.mosh</string>
+          <string>com.github.tmux</string>
           <key>CFBundleName</key>
           <string>mosh</string>
           <key>CFBundleVersion</key>
@@ -87,7 +87,7 @@ class SignedMosh < Formula
         identity = identities.first
         ohai "Signing with #{identity}"
         ["mosh-server", "mosh-client"].each do |name|
-          system "codesign", "--force", "--sign", identity, "--identifier", "org.mosh.mosh", bin/name
+          system "codesign", "--force", "--sign", identity, "--identifier", "com.github.tmux", bin/name
         end
       end
     end
