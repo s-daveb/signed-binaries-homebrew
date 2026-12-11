@@ -12,16 +12,16 @@ Both are generated from the stock homebrew-core formulas by `scripts/generate-fo
 ## Install
 
 ```bash
-brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 brew install signed-tmux
 ```
 
 Or from a local clone (Homebrew only installs formulae from taps, so tap the clone; the tap is a git clone, so commit changes first):
 
 ```bash
-brew tap s-daveb/proper-binaries "$PWD"
-brew trust s-daveb/proper-binaries
-brew install --HEAD s-daveb/proper-binaries/signed-tmux
+brew tap $(whoami)/proper-binaries "$PWD"
+brew trust $(whoami)/proper-binaries
+brew install --HEAD $(whoami)/proper-binaries/signed-tmux
 ```
 
 Replace `signed-tmux` with `signed-mosh` for mosh.

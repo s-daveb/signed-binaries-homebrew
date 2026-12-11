@@ -19,7 +19,7 @@ The solution embeds an Info.plist file into the tmux binary and code-signs it, p
 ### 1. ✅ Project Structure
 
 ```
-~/Developer/signed-tmux/
+~/Developer/Homebrew/proper-binaries-homebrew/
 ├── Formula/
 │   └── signed-tmux.rb              # Homebrew formula (113 lines, Ruby)
 ├── scripts/
@@ -216,7 +216,7 @@ Ad-hoc signature using `codesign -s - -f binary`:
 
 ```bash
 # Add the tap
-brew tap $(whoami)/proper-binaries git@github.com:s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries git@github.com:s-daveb/signed-binaries-homebrew.git
 
 # Install signed-tmux
 brew install signed-tmux
@@ -236,8 +236,8 @@ curl 192.168.1.1  # Should work inside tmux now
 
 ```bash
 # Clone repository
-git clone git@github.com:s-daveb/signed-tmux.git
-cd signed-tmux
+git clone git@github.com:s-daveb/signed-binaries-homebrew.git
+cd signed-binaries-homebrew
 
 # Download tmux source
 wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
@@ -264,7 +264,7 @@ sudo cp ./tmux /opt/homebrew/bin/tmux
 - [x] Ruby syntax validation passed
 - [x] Project structure follows Homebrew tap standards
 - [x] Git repository initialized and committed
-- [x] Git remote configured (origin → git@github.com:s-daveb/signed-tmux.git)
+- [x] Git remote configured
 - [x] Info.plist properly formatted XML
 - [x] All scripts have executable permissions (755)
 - [x] Comprehensive documentation provided
@@ -343,7 +343,7 @@ The following require the user to approve or have access to external systems:
 
 ```bash
 # From the repository directory
-cd ~/Developer/signed-tmux
+cd ~/Developer/Homebrew/proper-binaries-homebrew
 
 # Verify remote
 git remote -v
@@ -363,21 +363,21 @@ tar xzf tmux-<latest>.tar.gz
 cd tmux-<latest>
 
 # Run the build script
-~/Developer/signed-tmux/scripts/build-with-plist.sh
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/build-with-plist.sh
 
 # Verify
-~/Developer/signed-tmux/scripts/verify-plist.sh ./tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh ./tmux
 ```
 
 ### 4. Test Installation with Homebrew (Optional)
 
 ```bash
 # Local tap testing
-brew tap $(whoami)/proper-binaries ~/Developer/signed-tmux
+brew tap $(whoami)/proper-binaries ~/Developer/Homebrew/proper-binaries-homebrew
 brew install signed-tmux
 
 # Or once pushed to GitHub
-brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 brew install signed-tmux
 ```
 

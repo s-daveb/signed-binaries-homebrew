@@ -10,7 +10,7 @@ For local development and testing:
 
 ```bash
 # Add the tap from your local repository
-brew tap s-daveb/proper-binaries ~/Developer/signed-tmux
+brew tap $(whoami)/proper-binaries ~/Developer/Homebrew/proper-binaries-homebrew
 
 # Install signed-tmux
 brew install signed-tmux
@@ -27,7 +27,7 @@ For users to install from GitHub:
 
 ```bash
 # Add the tap
-brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 
 # Install signed-tmux
 brew install signed-tmux
@@ -41,7 +41,7 @@ otool -l $(which tmux) | grep __info_plist
 The repository follows Homebrew tap conventions:
 
 ```
-signed-tmux/
+signed-binaries-homebrew/
 ├── Formula/
 │   └── signed-tmux.rb         # Main formula file
 ├── README.md                   # Project documentation
@@ -98,21 +98,21 @@ brew upgrade         # Updates installed packages
 
 ```bash
 # Remove the local tap
-brew untap s-daveb/proper-binaries
+brew untap $(whoami)/proper-binaries
 
 # Re-add with absolute path
-brew tap s-daveb/proper-binaries ~/Developer/signed-tmux
+brew tap $(whoami)/proper-binaries ~/Developer/Homebrew/proper-binaries-homebrew
 ```
 
 ### GitHub Tap Issues
 
 ```bash
 # Remove and re-add
-brew untap s-daveb/proper-binaries
-brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew untap $(whoami)/proper-binaries
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 
 # Verify formula is found
-brew tap-info s-daveb/proper-binaries
+brew tap-info $(whoami)/proper-binaries
 ```
 
 ## Summary

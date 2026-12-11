@@ -6,24 +6,15 @@
 
 ```bash
 # Add the tap
-brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 
 # Install signed-tmux
-brew install signed-tmux
+brew install $(whoami)/proper-binaries/signed-tmux
 
 # Verify installation
 otool -l $(which tmux) | grep __info_plist
 ```
 
-### Method 2: Local Installation from Repository
-
-```bash
-# Clone the repository
-git clone https://github.com/s-daveb/signed-tmux.git.git
-cd signed-tmux
-
-# Install from local formula
-brew install --HEAD ./Formula/signed-tmux.rb
 ```
 
 ## Prerequisites
@@ -67,20 +58,15 @@ which tmux
 # Should show nothing, or the system tmux at /usr/bin/tmux
 ```
 
-### Step 3: Add the Tap (Option 1) or Install Directly (Option 2)
+### Step 3: Add the Tap and Install 
 
-**Option 1: Add Tap (Recommended)**
+** Add Tap (Mandatory)**
 ```bash
-brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-tmux.git
-brew install signed-tmux
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
+brew install $(whoami)/proper-binaries/signed-tmux
+
 ```
 
-**Option 2: Install from Local Repository**
-```bash
-git clone https://github.com/s-daveb/signed-tmux.git.git
-cd signed-tmux
-brew install --HEAD ./Formula/signed-tmux.rb
-```
 
 ### Step 4: Verify Installation
 
@@ -252,10 +238,10 @@ cd tmux
 git checkout <latest>  # or desired version
 
 # Copy Info.plist
-cp /path/to/signed-tmux/Info.plist .
+cp /path/to/signed-binaries-homebrew/Info.plist .
 
 # Build with plist embedding
-cd /path/to/signed-tmux
+cd /path/to/signed-binaries-homebrew
 ./scripts/build-with-plist.sh
 
 # Install

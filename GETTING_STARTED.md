@@ -4,7 +4,7 @@
 
 You have successfully created a production-ready Homebrew tap for a patched version of tmux that solves the macOS Tahoe local network access issue.
 
-**Project Location**: `~/Developer/signed-tmux`
+**Project Location**: `~/Developer/Homebrew/proper-binaries-homebrew`
 
 ## 📋 What You Have
 
@@ -23,7 +23,7 @@ A complete Homebrew formula project with:
 
 The core of the project - review this file first:
 ```bash
-cat ~/Developer/signed-tmux/Formula/signed-tmux.rb
+cat ~/Developer/Homebrew/proper-binaries-homebrew/Formula/signed-tmux.rb
 ```
 
 **Key points**:
@@ -36,7 +36,7 @@ cat ~/Developer/signed-tmux/Formula/signed-tmux.rb
 ### Step 2: Verify Project Structure
 
 ```bash
-cd ~/Developer/signed-tmux
+cd ~/Developer/Homebrew/proper-binaries-homebrew
 
 # See all files
 find . -type f -not -path './.git/*' | sort
@@ -51,11 +51,11 @@ git log --oneline
 ### Step 3: Push to GitHub
 
 ```bash
-cd ~/Developer/signed-tmux
+cd ~/Developer/Homebrew/proper-binaries-homebrew
 
 # Verify remote is configured
 git remote -v
-# Should show: origin  https://github.com/s-daveb/signed-tmux.git
+# Should show: origin  https://github.com/s-daveb/signed-binaries-homebrew.git
 
 # Push to main branch
 git push -u origin main
@@ -110,30 +110,30 @@ tar xzf tmux-<latest>.tar.gz
 cd tmux-<latest>
 
 # 2. Run the build script
-~/Developer/signed-tmux/scripts/build-with-plist.sh
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/build-with-plist.sh
 
 # 3. Verify results
-~/Developer/signed-tmux/scripts/verify-plist.sh ./tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh ./tmux
 ```
 
 ### Verify an Existing Binary
 
 ```bash
 # Check if Info.plist is embedded
-~/Developer/signed-tmux/scripts/verify-plist.sh /opt/homebrew/bin/tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh /opt/homebrew/bin/tmux
 
 # Or specify a path
-~/Developer/signed-tmux/scripts/verify-plist.sh /path/to/tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh /path/to/tmux
 ```
 
 ### Sign a Binary
 
 ```bash
 # Sign a tmux binary (requires write permissions)
-~/Developer/signed-tmux/scripts/sign-binary.sh /path/to/tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/sign-binary.sh /path/to/tmux
 
 # Or use sudo if needed
-sudo ~/Developer/signed-tmux/scripts/sign-binary.sh /opt/homebrew/bin/tmux
+sudo ~/Developer/Homebrew/proper-binaries-homebrew/scripts/sign-binary.sh /opt/homebrew/bin/tmux
 ```
 
 ## 🔍 Key Files Explained
@@ -200,12 +200,12 @@ XML configuration file containing:
 ### Test Script Syntax
 ```bash
 # Verify POSIX compliance
-dash -n ~/Developer/signed-tmux/scripts/build-with-plist.sh
-dash -n ~/Developer/signed-tmux/scripts/verify-plist.sh
-dash -n ~/Developer/signed-tmux/scripts/sign-binary.sh
+dash -n ~/Developer/Homebrew/proper-binaries-homebrew/scripts/build-with-plist.sh
+dash -n ~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh
+dash -n ~/Developer/Homebrew/proper-binaries-homebrew/scripts/sign-binary.sh
 
 # Verify Ruby formula
-ruby -c ~/Developer/signed-tmux/Formula/signed-tmux.rb
+ruby -c ~/Developer/Homebrew/proper-binaries-homebrew/Formula/signed-tmux.rb
 ```
 
 ### Test with Actual Tmux (Optional)
@@ -219,10 +219,10 @@ cd /tmp/tmux-test
 wget https://github.com/tmux/tmux/releases/download/<latest>/tmux-<latest>.tar.gz
 tar xzf tmux-<latest>.tar.gz
 cd tmux-<latest>
-~/Developer/signed-tmux/scripts/build-with-plist.sh
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/build-with-plist.sh
 
 # 2. Verify the binary
-~/Developer/signed-tmux/scripts/verify-plist.sh ./tmux
+~/Developer/Homebrew/proper-binaries-homebrew/scripts/verify-plist.sh ./tmux
 
 # Expected output: All checks should pass with ✓ marks
 ```
@@ -233,10 +233,10 @@ cd tmux-<latest>
 # This requires the repository to be on GitHub and public
 
 # Add the tap
-brew tap s-daveb/proper-binaries https://github.com/s-daveb/signed-tmux.git
+brew tap $(whoami)/proper-binaries https://github.com/s-daveb/signed-binaries-homebrew.git
 
 # Verify it was added
-brew tap-info s-daveb/proper-binaries
+brew tap-info $(whoami)/proper-binaries
 
 # Try to install (this will download tmux and build)
 # Note: This will take several minutes
@@ -281,25 +281,9 @@ otool -l $(which tmux) | grep __info_plist
 | Original Blog Post | https://colosieve.com/posts/fixing-tmux-local-network-privacy-macos/ |
 | Homebrew Documentation | https://docs.brew.sh/Formula-Cookbook |
 | Apple Code Signing Guide | https://developer.apple.com/documentation/security/code-signing-services |
-| Gitea Instance | git@gitea:sdaveb/signed-tmux.git |
+| source control  Instance | git@gitea:sdaveb/signed-binaries-homebrew.git |
 
 ## 🆘 Troubleshooting
-
-### Push to GitHub Fails
-
-```bash
-# Check SSH connectivity
-ssh -T git@github.com
-
-# If that fails, check SSH keys are configured
-ls -la ~/.ssh/id_ed25519
-
-# Or use HTTPS instead
-git remote set-url origin https://github.com/s-daveb/signed-tmux.git.git
-
-# Try again
-git push -u origin main
-```
 
 ### Formula Errors
 
@@ -334,7 +318,7 @@ sh -x scripts/build-with-plist.sh
 
 ### Quick Start (5 minutes)
 1. Scan README.md
-2. Push to Gitea
+2. Push to source control 
 3. Add tap and test: `brew tap ... && brew info signed-tmux`
 
 ### Deep Dive (1 hour)
@@ -363,18 +347,18 @@ sh -x scripts/build-with-plist.sh
 ## 🎉 You're All Set!
 
 The project is complete and ready to:
-1. ✅ Push to your Gitea server
+1. ✅ Push to your source control  server
 2. ✅ Publish to users
 3. ✅ Maintain and update
 4. ✅ Contribute to the community
 
 **Next Action**: 
 ```bash
-cd ~/Developer/signed-tmux
+cd ~/Developer/Homebrew/proper-binaries-homebrew
 git push -u origin main
 ```
 
-Then make the repository public on Gitea!
+Then make the repository public on source control !
 
 ---
 
