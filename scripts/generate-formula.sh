@@ -147,6 +147,8 @@ for PKG in $PACKAGES; do
         -v install_anchor="$PKG_INSTALL_ANCHOR" \
         -v codesign_anchor="$PKG_CODESIGN_ANCHOR" \
         -v test_anchor="$PKG_TEST_ANCHOR" \
+        -v replace_from="${PKG_REPLACE_FROM:-}" \
+        -v replace_to="${PKG_REPLACE_TO:-}" \
         -v install_snippet="$TMP_DIR/install.rb" \
         -v codesign_snippet="$TMP_DIR/codesign.rb" \
         -v test_snippet="$TMP_DIR/test.rb" '
@@ -154,6 +156,7 @@ for PKG in $PACKAGES; do
             while ((getline line < file) > 0) print line
             close(file)
         }
+        replace_from != "" && $0 ~ replace_from { sub(replace_from, replace_to) }
         $0 == "class " cls " < Formula" { print "class " signed " < Formula"; next }
         /^  desc "/ { print "  desc \"" desc "\""; next }
         /^  bottle do$/ { skipping = 1; next }
@@ -162,6 +165,7 @@ for PKG in $PACKAGES; do
             next
         }
         after_bottle && /^$/ { after_bottle = 0; next }
+
         $0 ~ conflicts_anchor { print conflicts_line; print ""; print; next }
         $0 ~ install_anchor { print; copy(install_snippet); next }
         $0 ~ codesign_anchor { print; copy(codesign_snippet); next }

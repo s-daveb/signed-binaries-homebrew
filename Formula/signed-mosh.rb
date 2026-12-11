@@ -19,7 +19,7 @@ class SignedMosh < Formula
   uses_from_macos "ncurses"
 
   on_macos do
-    depends_on "tmux" => :build # for `make check`
+    depends_on "signed-tmux" => :build # for `make check`
   end
 
   on_linux do
