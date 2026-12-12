@@ -54,10 +54,6 @@ class SignedMosh < Formula
       XML
     end
 
-    plist_ids.each_key do |bin|
-      ENV["#{bin.tr("-", "_")}_LDFLAGS"] = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
-    end
-
     # https://github.com/protocolbuffers/protobuf/issues/9947
     ENV.append_to_cflags "-DNDEBUG"
     # Avoid over-linkage to `abseil`.
@@ -81,6 +77,13 @@ class SignedMosh < Formula
 
     # `configure` does not recognise `--disable-debug` in `std_configure_args`.
     system "./configure", "--prefix=#{prefix}", "--enable-completion", "--disable-silent-rules"
+    system "make", "install"
+
+    plist_ids.each_key do |bin|
+      (buildpath/"src/frontend"/bin).unlink if (buildpath/"src/frontend"/bin).exist?
+      plist_flags = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+      system "make", "-C", "src/frontend", bin, "LDFLAGS=#{ENV["LDFLAGS"]} #{plist_flags}"
+    end
     system "make", "install"
 
     if OS.mac?

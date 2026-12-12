@@ -13,7 +13,8 @@
 #   - adds conflicts_with for the stock formula
 #   - writes one Info-<binary>.plist per binary in install, each with its own
 #     CFBundleIdentifier from PKG_BIN_IDS, and embeds it at link time (LDFLAGS for
-#     one binary, <binary>_LDFLAGS per binary when PKG_LINK_PER_BINARY=yes)
+#     one binary; with PKG_LINK_PER_BINARY=yes, each binary is relinked alone
+#     after make install with its own LDFLAGS section)
 #   - after make install, looks up a code-signing identity in the installing
 #     user's keychain and codesigns the package's binaries with it. With no
 #     identity, it warns and bin/ keeps the linker's signature.
@@ -101,11 +102,13 @@ cat > "$TMP_DIR/link_global.tpl" <<'EOF'
 
 EOF
 
-cat > "$TMP_DIR/link_per_binary.tpl" <<'EOF'
+cat > "$TMP_DIR/relink.tpl" <<'EOF'
     plist_ids.each_key do |bin|
-      ENV["#{bin.tr("-", "_")}_LDFLAGS"] = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+      (buildpath/"src/frontend"/bin).unlink if (buildpath/"src/frontend"/bin).exist?
+      plist_flags = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+      system "make", "-C", "src/frontend", bin, "LDFLAGS=#{ENV["LDFLAGS"]} #{plist_flags}"
     end
-
+    system "make", "install"
 EOF
 
 for PKG in $PACKAGES; do
@@ -134,19 +137,18 @@ for PKG in $PACKAGES; do
     fi
 
     BIN_IDS=$(for ENTRY in $PKG_BIN_IDS; do printf '"%s" => "%s", ' "${ENTRY%%=*}" "${ENTRY#*=}"; done | sed 's/, $//')
-    if [ "${PKG_LINK_PER_BINARY:-no}" = yes ]; then
-        LINK_TPL="$TMP_DIR/link_per_binary.tpl"
-    else
-        LINK_TPL="$TMP_DIR/link_global.tpl"
-    fi
-
     sed -e "s|@BIN_IDS@|$BIN_IDS|" \
         -e "s|@PLIST_USAGE@|$PKG_PLIST_USAGE|" \
         "$TMP_DIR/install.tpl" > "$TMP_DIR/install.rb"
-    cat "$LINK_TPL" >> "$TMP_DIR/install.rb"
 
     {
         printf '\n'
+        if [ "${PKG_LINK_PER_BINARY:-no}" = yes ]; then
+            cat "$TMP_DIR/relink.tpl"
+            printf '\n'
+        else
+            cat "$TMP_DIR/link_global.tpl" >> "$TMP_DIR/install.rb"
+        fi
         sed -e "s|@BIN_IDS@|$BIN_IDS|" "$TMP_DIR/codesign.tpl"
     } > "$TMP_DIR/codesign.rb"
 
