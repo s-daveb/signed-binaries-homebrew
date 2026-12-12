@@ -82,9 +82,13 @@ otool -l $(which tmux) | grep __info_plist
 segedit $(which tmux) -extract __TEXT __info_plist /tmp/tmux-info.plist
 cat /tmp/tmux-info.plist
 
-# Verify code signature
+# Verify code signature (tmux)
 codesign -dvvv $(which tmux) | head -20
-# Should show "Identifier=com.github.tmux" and valid signature
+# Should show "Identifier=com.github.tmux" and a valid signature
+
+# Verify code signature (mosh, after installing signed-mosh)
+codesign -dvvv $(which mosh-server) | grep Identifier
+# Should show "Identifier=org.mosh.mosh"
 ```
 
 ### Step 5: Restart Your tmux Server
