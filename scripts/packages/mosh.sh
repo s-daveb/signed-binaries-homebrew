@@ -8,10 +8,9 @@ PKG_SIGNED_CLASS=SignedMosh
 PKG_DESC="Remote terminal with an embedded Info.plist for macOS local network access"
 PKG_CONFLICTS=mosh
 PKG_CONFLICTS_REASON="both install mosh binaries to the same location"
-PKG_PLIST_ID=org.mosh.mosh
-PKG_PLIST_NAME=mosh
 PKG_PLIST_USAGE="mosh needs local network (UDP) access for mosh-server and mosh-client sessions."
-PKG_BINARIES="mosh-server mosh-client"
+PKG_BIN_IDS="mosh-server=org.mosh.mosh-server mosh-client=org.mosh.mosh-client"
+PKG_LINK_PER_BINARY=yes
 
 # Stock mosh runs its `make check` tests with tmux. Use signed-tmux instead.
 PKG_REPLACE_FROM='depends_on "tmux"'

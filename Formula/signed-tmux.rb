@@ -39,26 +39,31 @@ class SignedTmux < Formula
   allow_network_access! :test
 
   def install
-    (buildpath/"Info.plist").write <<~XML
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-      <plist version="1.0">
-      <dict>
-          <key>CFBundleIdentifier</key>
-          <string>com.github.tmux</string>
-          <key>CFBundleName</key>
-          <string>tmux</string>
-          <key>CFBundleVersion</key>
-          <string>#{version}</string>
-          <key>CFBundlePackageType</key>
-          <string>APPL</string>
-          <key>NSLocalNetworkUsageDescription</key>
-          <string>tmux needs access to the local network to manage terminal sessions and allow child processes to communicate with local services.</string>
-      </dict>
-      </plist>
-    XML
+    plist_ids = { "tmux" => "com.github.tmux" }
+    plist_ids.each do |bin, id|
+      (buildpath/"Info-#{bin}.plist").write <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleIdentifier</key>
+            <string>#{id}</string>
+            <key>CFBundleName</key>
+            <string>#{bin}</string>
+            <key>CFBundleVersion</key>
+            <string>#{version}</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSLocalNetworkUsageDescription</key>
+            <string>tmux needs access to the local network to manage terminal sessions and allow child processes to communicate with local services.</string>
+        </dict>
+        </plist>
+      XML
+    end
 
-    ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info.plist"
+    plist_ids.each_key do |bin|
+      ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+    end
 
     system "sh", "autogen.sh" if build.head?
 
@@ -85,8 +90,8 @@ class SignedTmux < Formula
       else
         identity = identities.first
         ohai "Signing with #{identity}"
-        ["tmux"].each do |name|
-          system "codesign", "--force", "--sign", identity, "--identifier", "com.github.tmux", bin/name
+        { "tmux" => "com.github.tmux" }.each do |name, id|
+          system "codesign", "--force", "--sign", identity, "--identifier", id, bin/name
         end
       end
     end

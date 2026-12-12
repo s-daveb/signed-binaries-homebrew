@@ -11,7 +11,9 @@
 #   - renames the class and sets the description from its package file
 #   - removes the bottle block (bottles are built without the plist)
 #   - adds conflicts_with for the stock formula
-#   - writes an Info.plist in install and points LDFLAGS at it
+#   - writes one Info-<binary>.plist per binary in install, each with its own
+#     CFBundleIdentifier from PKG_BIN_IDS, and embeds it at link time (LDFLAGS for
+#     one binary, <binary>_LDFLAGS per binary when PKG_LINK_PER_BINARY=yes)
 #   - after make install, looks up a code-signing identity in the installing
 #     user's keychain and codesigns the package's binaries with it. With no
 #     identity, it warns and bin/ keeps the linker's signature.
@@ -60,34 +62,49 @@ cat > "$TMP_DIR/codesign.tpl" <<'EOF'
       else
         identity = identities.first
         ohai "Signing with #{identity}"
-        [@BINARIES@].each do |name|
-          system "codesign", "--force", "--sign", identity, "--identifier", "@PLIST_ID@", bin/name
+        { @BIN_IDS@ }.each do |name, id|
+          system "codesign", "--force", "--sign", identity, "--identifier", id, bin/name
         end
       end
     end
 EOF
 
 cat > "$TMP_DIR/install.tpl" <<'EOF'
-    (buildpath/"Info.plist").write <<~XML
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-      <plist version="1.0">
-      <dict>
-          <key>CFBundleIdentifier</key>
-          <string>@PLIST_ID@</string>
-          <key>CFBundleName</key>
-          <string>@PLIST_NAME@</string>
-          <key>CFBundleVersion</key>
-          <string>#{version}</string>
-          <key>CFBundlePackageType</key>
-          <string>APPL</string>
-          <key>NSLocalNetworkUsageDescription</key>
-          <string>@PLIST_USAGE@</string>
-      </dict>
-      </plist>
-    XML
+    plist_ids = { @BIN_IDS@ }
+    plist_ids.each do |bin, id|
+      (buildpath/"Info-#{bin}.plist").write <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleIdentifier</key>
+            <string>#{id}</string>
+            <key>CFBundleName</key>
+            <string>#{bin}</string>
+            <key>CFBundleVersion</key>
+            <string>#{version}</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSLocalNetworkUsageDescription</key>
+            <string>@PLIST_USAGE@</string>
+        </dict>
+        </plist>
+      XML
+    end
 
-    ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info.plist"
+EOF
+
+cat > "$TMP_DIR/link_global.tpl" <<'EOF'
+    plist_ids.each_key do |bin|
+      ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+    end
+
+EOF
+
+cat > "$TMP_DIR/link_per_binary.tpl" <<'EOF'
+    plist_ids.each_key do |bin|
+      ENV["#{bin.tr("-", "_")}_LDFLAGS"] = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+    end
 
 EOF
 
@@ -116,22 +133,26 @@ for PKG in $PACKAGES; do
         exit 1
     fi
 
-    sed -e "s|@PLIST_ID@|$PKG_PLIST_ID|" \
-        -e "s|@PLIST_NAME@|$PKG_PLIST_NAME|" \
+    BIN_IDS=$(for ENTRY in $PKG_BIN_IDS; do printf '"%s" => "%s", ' "${ENTRY%%=*}" "${ENTRY#*=}"; done | sed 's/, $//')
+    if [ "${PKG_LINK_PER_BINARY:-no}" = yes ]; then
+        LINK_TPL="$TMP_DIR/link_per_binary.tpl"
+    else
+        LINK_TPL="$TMP_DIR/link_global.tpl"
+    fi
+
+    sed -e "s|@BIN_IDS@|$BIN_IDS|" \
         -e "s|@PLIST_USAGE@|$PKG_PLIST_USAGE|" \
         "$TMP_DIR/install.tpl" > "$TMP_DIR/install.rb"
+    cat "$LINK_TPL" >> "$TMP_DIR/install.rb"
 
-    BIN_LIST=$(for BIN in $PKG_BINARIES; do printf '"%s", ' "$BIN"; done | sed 's/, $//')
     {
         printf '\n'
-        sed -e "s|@PLIST_ID@|$PKG_PLIST_ID|" \
-            -e "s|@BINARIES@|$BIN_LIST|" \
-            "$TMP_DIR/codesign.tpl"
+        sed -e "s|@BIN_IDS@|$BIN_IDS|" "$TMP_DIR/codesign.tpl"
     } > "$TMP_DIR/codesign.rb"
 
     : > "$TMP_DIR/test.rb"
-    for BIN in $PKG_BINARIES; do
-        printf '    assert_match "__info_plist", shell_output("otool -l #{bin}/%s")\n' "$BIN" >> "$TMP_DIR/test.rb"
+    for ENTRY in $PKG_BIN_IDS; do
+        printf '    assert_match "__info_plist", shell_output("otool -l #{bin}/%s")\n' "${ENTRY%%=*}" >> "$TMP_DIR/test.rb"
     done
 
     OUTPUT="${OUTPUT_ARG:-$REPO_DIR/Formula/$PKG_FORMULA.rb}"
@@ -218,6 +239,6 @@ for PKG in $PACKAGES; do
     else
         printf "Bottle: none (builds from source)\n"
     fi
-    printf "Binaries: %s (Info.plist embedded at link time, __TEXT,__info_plist)\n" "$PKG_BINARIES"
-    printf "Codesign: at install time, first keychain identity (--identifier %s); none means linker signature\n" "$PKG_PLIST_ID"
+    printf "Binaries: %s (per-binary Info plist embedded at link time, __TEXT,__info_plist)\n" "$(for ENTRY in $PKG_BIN_IDS; do printf '%s ' "${ENTRY%%=*}"; done)"
+    printf "Codesign: at install time, first keychain identity (per-binary --identifier from PKG_BIN_IDS); none means linker signature\n"
 done

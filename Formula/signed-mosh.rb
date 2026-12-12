@@ -32,26 +32,31 @@ class SignedMosh < Formula
   deny_network_access!
 
   def install
-    (buildpath/"Info.plist").write <<~XML
-      <?xml version="1.0" encoding="UTF-8"?>
-      <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-      <plist version="1.0">
-      <dict>
-          <key>CFBundleIdentifier</key>
-          <string>org.mosh.mosh</string>
-          <key>CFBundleName</key>
-          <string>mosh</string>
-          <key>CFBundleVersion</key>
-          <string>#{version}</string>
-          <key>CFBundlePackageType</key>
-          <string>APPL</string>
-          <key>NSLocalNetworkUsageDescription</key>
-          <string>mosh needs local network (UDP) access for mosh-server and mosh-client sessions.</string>
-      </dict>
-      </plist>
-    XML
+    plist_ids = { "mosh-server" => "org.mosh.mosh-server", "mosh-client" => "org.mosh.mosh-client" }
+    plist_ids.each do |bin, id|
+      (buildpath/"Info-#{bin}.plist").write <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0">
+        <dict>
+            <key>CFBundleIdentifier</key>
+            <string>#{id}</string>
+            <key>CFBundleName</key>
+            <string>#{bin}</string>
+            <key>CFBundleVersion</key>
+            <string>#{version}</string>
+            <key>CFBundlePackageType</key>
+            <string>APPL</string>
+            <key>NSLocalNetworkUsageDescription</key>
+            <string>mosh needs local network (UDP) access for mosh-server and mosh-client sessions.</string>
+        </dict>
+        </plist>
+      XML
+    end
 
-    ENV.append "LDFLAGS", "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info.plist"
+    plist_ids.each_key do |bin|
+      ENV["#{bin.tr("-", "_")}_LDFLAGS"] = "-Wl,-sectcreate,__TEXT,__info_plist,#{buildpath}/Info-#{bin}.plist"
+    end
 
     # https://github.com/protocolbuffers/protobuf/issues/9947
     ENV.append_to_cflags "-DNDEBUG"
@@ -86,8 +91,8 @@ class SignedMosh < Formula
       else
         identity = identities.first
         ohai "Signing with #{identity}"
-        ["mosh-server", "mosh-client"].each do |name|
-          system "codesign", "--force", "--sign", identity, "--identifier", "org.mosh.mosh", bin/name
+        { "mosh-server" => "org.mosh.mosh-server", "mosh-client" => "org.mosh.mosh-client" }.each do |name, id|
+          system "codesign", "--force", "--sign", identity, "--identifier", id, bin/name
         end
       end
     end
