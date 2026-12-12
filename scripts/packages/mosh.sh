@@ -13,9 +13,6 @@ PKG_PLIST_NAME=mosh
 PKG_PLIST_USAGE="mosh needs local network (UDP) access for mosh-server and mosh-client sessions."
 PKG_BINARIES="mosh-server mosh-client"
 
-# Share signed-tmux's bundle identifier so mosh inherits the same local network permission.
-PKG_SED='s|org\.mosh\.mosh|com.github.tmux|g'
-
 # Stock mosh runs its `make check` tests with tmux. Use signed-tmux instead.
 PKG_REPLACE_FROM='depends_on "tmux"'
 PKG_REPLACE_TO='depends_on "signed-tmux"'
